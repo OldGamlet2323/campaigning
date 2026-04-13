@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Algorithm system</title>
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.24.1/full/pyodide.js"></script>
+    <style>
+        :root {
+            --primary-color: #3776AB;
+            --primary-hover: #2b5b84;
+            --accent-color: #FFD43B;
+            --bg-color: #1e1e24;
+            --container-bg: #2b2b36;
+            --text-color: #ffffff;
+            --secondary-text: #b3b3b3;
+            --danger-color: #f44336;
+            --success-color: #4CAF50;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+
+            background-image:
+                    linear-gradient(rgba(30, 30, 36, 0.4), rgba(30, 30, 36, 0.4)),
+                    url('logo.png');
+            background-position: center, center;
+            background-repeat: no-repeat, no-repeat;
+            background-size: cover, 50%;
+            background-attachment: fixed;
+
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .container {
+            background-color: var(--container-bg);
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            max-width: 800px;
+            width: 100%;
+            position: relative;
+        }
+
+        h1, h2 { text-align: center; color: var(--accent-color); margin-bottom: 30px; }
+
+        /* Екран завантаження Python */
+        .loading-overlay {
+            position: absolute;
+            inset: 0;
+            background: var(--container-bg);
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top: 4px solid var(--accent-color);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .level-selection {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+        button:disabled {
+            background-color: #555;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: var(--container-bg);
+            padding: 40px;
+            border-radius: 12px;
+            text-align: center;
+            width: 350px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+        }
+
+        .modal-content input {
+            width: 90%;
+            padding: 15px;
+            margin: 25px 0;
+            border-radius: 6px;
+            border: 2px solid #555;
+            background: var(--bg-color);
+            color: white;
+            font-size: 16px;
+            text-align: center;
+        }
+        .modal-content input:focus { outline: none; border-color: var(--primary-color); }
+        .modal-buttons { display: flex; justify-content: center; gap: 15px; }
+        .btn-cancel { background-color: var(--danger-color); }
+        .btn-cancel:hover { background-color: #d32f2f; }
+
+        .workspace { display: none; flex-direction: column; gap: 20px; }
+
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .timer { font-size: 28px; font-weight: bold; color: var(--accent-color); min-width: 80px; text-align: right; }
+
+        .progress-bar {
+            display: flex;
+            gap: 8px;
+            flex-grow: 1;
+            margin-right: 30px;
+            align-items: center;
+        }
+
+        .progress-segment {
+            height: 10px;
+            flex-grow: 1;
+            background-color: #444;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+        }
+
+        .progress-segment.active {
+            background-color: var(--success-color);
+            box-shadow: 0 0 8px var(--success-color);
+        }
+
+        .task-description {
+            background-color: #1e1e24;
+            padding: 20px;
+            border-left: 5px solid var(--accent-color);
+            border-radius: 6px;
+        }
+
+        .task-description h3 { margin-top: 0; text-align: left; }
+        .task-description p { margin-bottom: 0; font-size: 16px; line-height: 1.5; }
+
+        .task-type-badge {
+            background-color: #333;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            color: var(--accent-color);
+            vertical-align: middle;
+            margin-left: 10px;
+            font-weight: normal;
+        }
+
+        textarea {
+            width: 100%;
+            height: 250px;
+            background-color: #1e1e24;
+            color: #00ffcc;
+            font-family: 'Courier New', Courier, monospace;
+            padding: 20px;
+            border: 2px solid #444;
+            border-radius: 6px;
+            resize: vertical;
+            box-sizing: border-box;
+            font-size: 16px;
+            line-height: 1.4;
+        }
+        textarea:focus { outline: none; border-color: var(--primary-color); }
+
+        .quiz-area { display: none; flex-direction: column; gap: 12px; }
+        .quiz-option {
+            background-color: #1e1e24;
+            border: 2px solid #444;
+            padding: 15px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            font-size: 16px;
+        }
+        .quiz-option:hover { border-color: var(--primary-color); background-color: #25252d; }
+        .quiz-option input[type="radio"] { margin-right: 15px; transform: scale(1.3); cursor: pointer; }
+
+        #submitBtn {
+            align-self: center;
+            min-width: 250px;
+            padding: 15px 30px;
+            font-size: 18px;
+            margin-top: 10px;
+        }
+
+        .leaderboard-section { display: none; margin-top: 20px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; background-color: #1e1e24; border-radius: 8px; overflow: hidden; }
+        th, td { text-align: left; padding: 15px; border-bottom: 1px solid #444; }
+        th { background-color: #2b5b84; color: white; font-size: 16px; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover { background-color: #25252d; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="spinner"></div>
+        <h3 style="color: var(--text-color);">Ініціалізуємо алгоритми</h3>
+        <p style="color: var(--secondary-text); font-size: 14px;">Це може зайняти кілька секунд</p>
+    </div>
+
+    <h1>Час, коли світом керують алгоритми керуй алгоритмами</h1>
+
+    <div class="level-selection" id="levelButtons">
+        <button onclick="openModal('easy')">Легкий</button>
+        <button onclick="openModal('normal')">Нормальний</button>
+        <button onclick="openModal('hard')">Складний</button>
+    </div>
+
+    <div class="workspace" id="workspace">
+        <div class="task-header">
+            <div class="progress-bar" id="progressBar"></div>
+            <div class="timer" id="timerDisplay">00:00</div>
+        </div>
+
+        <div class="task-description">
+            <h3><span id="taskTitle">Назва завдання</span> <span id="taskTypeBadge" class="task-type-badge">Код</span></h3>
+            <p id="taskText">Опис завдання з'явиться тут.</p>
+        </div>
+
+        <div class="quiz-area" id="quizArea"></div>
+        <textarea id="codeInput" spellcheck="false"></textarea>
+
+        <button id="submitBtn" onclick="submitTask()">Перевірити та Наступне</button>
+    </div>
+
+    <div class="leaderboard-section" id="leaderboardSection">
+        <h2>Таблиця лідерів</h2>
+        <table id="leaderboardTable">
+            <thead><tr><th>Ім'я</th><th>Рівень</th><th>Час</th></tr></thead>
+            <tbody id="leaderboardBody"></tbody>
+        </table>
+        <div style="text-align: center; margin-top: 30px;">
+            <button onclick="backToMenu()">Повернутися до меню</button>
+        </div>
+    </div>
+</div>
+
+<div id="nameModal" class="modal-overlay">
+    <div class="modal-content">
+        <h2>Реєстрація</h2>
+        <p style="color: var(--secondary-text);">Введіть ваше ім'я для таблиці лідерів</p>
+        <input type="text" id="playerNameInput" placeholder="Ваше ім'я...">
+        <div class="modal-buttons">
+            <button onclick="confirmNameAndStart()">Почати таймер</button>
+            <button class="btn-cancel" onclick="closeModal()">Скасувати</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let pyodideReady = false;
+    let pyodide;
+
+    async function initPython() {
+        try {
+            pyodide = await loadPyodide();
+            pyodideReady = true;
+            document.getElementById('loadingOverlay').style.display = 'none';
+        } catch (err) {
+            alert("Помилка завантаження Python: " + err.message);
+        }
+    }
+
+    window.onload = function() {
+        initPython();
+        renderLeaderboard();
+    };
+
+    const tasks = {
+        easy: [
+            { type: 'quiz', title: "1. Типи даних", desc: "Якого з цих типів даних НЕ існує вбудовано в Python?", options: ["int", "str", "array", "bool"], answer: 2 },
+            { type: 'code', title: "2. Сума чисел", desc: "Напишіть функцію solution(a, b), яка приймає два числа і повертає їх суму.", tests: [ { args: [5, 7], expected: 12 }, { args: [-3, 3], expected: 0 } ] },
+            { type: 'quiz', title: "3. Списки", desc: "Який метод додає елемент в кінець списку (list) у Python?", options: ["push()", "add()", "insert()", "append()"], answer: 3 },
+            { type: 'code', title: "4. Парні числа", desc: "Функція solution(arr) приймає список чисел. Поверніть список лише з парними числами.", tests: [ { args: [[1, 2, 3, 4]], expected: [2, 4] }, { args: [[7, 9]], expected: [] } ] },
+            { type: 'quiz', title: "5. Цикли", desc: "Яке ключове слово використовується для створення циклу перебору в Python?", options: ["foreach", "for", "loop", "repeat"], answer: 1 },
+            { type: 'code', title: "6. Максимум", desc: "Функція solution(arr) приймає список чисел. Поверніть найбільше число.", tests: [ { args: [[1, 5, 2]], expected: 5 }, { args: [[-10, -5, -20]], expected: -5 } ] },
+            { type: 'quiz', title: "7. Умови", desc: "Як правильно записати умову 'якщо x не дорівнює 5' ?", options: ["if x != 5:", "if x <> 5:", "if not x == 5 then", "if (x =! 5)"], answer: 0 },
+            { type: 'code', title: "8. Реверс рядка", desc: "Функція solution(s) повинна розвернути рядок задом наперед.", tests: [ { args: ["hello"], expected: "olleh" }, { args: ["abc"], expected: "cba" } ] },
+            { type: 'quiz', title: "9. Функції", desc: "Яким ключовим словом оголошується функція в Python?", options: ["function", "def", "func", "define"], answer: 1 },
+            { type: 'code', title: "10. Верхній регістр", desc: "Функція solution(s) переводить рядок у ВЕРХНІЙ регістр.", tests: [ { args: ["abc"], expected: "ABC" }, { args: ["Qwe"], expected: "QWE" } ] }
+        ],
+        normal: [
+            { type: 'quiz', title: "1. Змінні", desc: "Як правильно створити константу в Python?", options: ["const PI = 3.14", "let PI = 3.14", "final PI = 3.14", "У Python немає суворих констант (використовують ВЕЛИКІ_ЛІТЕРИ)"], answer: 3 },
+            { type: 'code', title: "2. Факторіал", desc: "Функція solution(n) повертає факторіал числа N.", tests: [ { args: [5], expected: 120 }, { args: [3], expected: 6 } ] },
+            { type: 'quiz', title: "3. Словники", desc: "Як отримати список всіх ключів зі словника `my_dict`?", options: ["my_dict.keys()", "my_dict.get_keys()", "keys(my_dict)", "my_dict.all()"], answer: 0 },
+            { type: 'code', title: "4. Паліндром", desc: "Функція solution(s) повертає True, якщо рядок є паліндромом, і False якщо ні.", tests: [ { args: ["tenet"], expected: true }, { args: ["hello"], expected: false } ] },
+            { type: 'quiz', title: "5. Логіка", desc: "Що виведе print(True and False)?", options: ["True", "False", "Error", "None"], answer: 1 },
+            { type: 'code', title: "6. Унікальні значення", desc: "Функція solution(arr) повинна видалити всі дублікати зі списку і повернути новий список (порядок не важливий).", tests: [ { args: [[1, 1, 2, 3, 3]], expected: [1, 2, 3] }, { args: [[5, 5, 5]], expected: [5] } ] }
+        ],
+        hard: [
+            { type: 'quiz', title: "1. ООП", desc: "Який метод викликається автоматично при створенні нового об'єкта класу в Python?", options: ["__start__", "__init__", "__main__", "constructor()"], answer: 1 },
+            { type: 'code', title: "2. Швидке сортування", desc: "Напишіть функцію solution(arr) яка сортує масив чисел.", tests: [ { args: [[3, 1, 4, 1, 5, 9]], expected: [1, 1, 3, 4, 5, 9] } ] },
+            { type: 'quiz', title: "3. Алгоритми", desc: "Яка найгірша часова складність бульбашкового сортування?", options: ["O(n)", "O(n log n)", "O(n^2)", "O(2^n)"], answer: 2 },
+            { type: 'code', title: "4. Двійковий пошук", desc: "Напишіть функцію solution(arr, target), яка знаходить індекс елемента у ВІДСОРТОВАНОМУ списку (або -1).", tests: [ { args: [[1, 2, 3, 4, 5], 4], expected: 3 }, { args: [[10, 20, 30], 15], expected: -1 } ] }
+        ]
+    };
+
+    let timerInterval;
+    let secondsElapsed = 0;
+    let currentLevel = '';
+    let currentTasksList = [];
+    let currentTaskIndex = 0;
+    let playerName = '';
+    let selectedLevelPending = '';
+
+    function openModal(level) {
+        if (!pyodideReady) {
+            alert("Зачекайте, Python ще завантажується!");
+            return;
+        }
+        selectedLevelPending = level;
+        document.getElementById('nameModal').style.display = 'flex';
+        document.getElementById('playerNameInput').value = '';
+        document.getElementById('playerNameInput').focus();
+    }
+
+    function closeModal() {
+        document.getElementById('nameModal').style.display = 'none';
+        selectedLevelPending = '';
+    }
+
+    function confirmNameAndStart() {
+        const inputName = document.getElementById('playerNameInput').value.trim();
+        if (inputName === '') {
+            alert("Будь ласка, введіть своє ім'я!");
+            return;
+        }
+        playerName = inputName;
+        startChallenge(selectedLevelPending);
+        closeModal();
+    }
+
+    document.getElementById('playerNameInput').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') confirmNameAndStart();
+    });
+
+    function startTimer() {
+        secondsElapsed = 0;
+        document.getElementById('timerDisplay').innerText = "00:00";
+        clearInterval(timerInterval);
+
+        timerInterval = setInterval(() => {
+            secondsElapsed++;
+            let minutes = Math.floor(secondsElapsed / 60);
+            let seconds = secondsElapsed % 60;
+            document.getElementById('timerDisplay').innerText =
+                `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }, 1000);
+    }
+
+    function startChallenge(level) {
+        currentLevel = level;
+        currentTasksList = tasks[level];
+        currentTaskIndex = 0;
+
+        document.getElementById('levelButtons').style.display = 'none';
+        document.getElementById('leaderboardSection').style.display = 'none';
+        document.getElementById('workspace').style.display = 'flex';
+
+        startTimer();
+        loadCurrentTask();
+    }
+
+    function updateProgressBar() {
+        const progressBar = document.getElementById('progressBar');
+        progressBar.innerHTML = '';
+
+        for (let i = 0; i < currentTasksList.length; i++) {
+            const segment = document.createElement('div');
+            segment.className = 'progress-segment';
+            if (i <= currentTaskIndex) segment.classList.add('active');
+            progressBar.appendChild(segment);
+        }
+    }
+
+    function loadCurrentTask() {
+        const task = currentTasksList[currentTaskIndex];
+
+        document.getElementById('taskTitle').innerText = task.title;
+        document.getElementById('taskText').innerText = task.desc;
+        updateProgressBar();
+
+        const badge = document.getElementById('taskTypeBadge');
+        const codeInput = document.getElementById('codeInput');
+        const quizArea = document.getElementById('quizArea');
+
+        if (task.type === 'quiz') {
+            badge.innerText = "Теорія (Тест)";
+            badge.style.color = "#FFD43B";
+            codeInput.style.display = 'none';
+            quizArea.style.display = 'flex';
+
+            quizArea.innerHTML = task.options.map((opt, index) => `
+                <label class="quiz-option">
+                    <input type="radio" name="quizAns" value="${index}">
+                    ${opt}
+                </label>
+            `).join('');
+
+        } else if (task.type === 'code') {
+            badge.innerText = "Практика (Код)";
+            badge.style.color = "#4CAF50";
+            quizArea.style.display = 'none';
+            codeInput.style.display = 'block';
+
+            codeInput.value = `def solution(a, b):\n    # Напишіть ваш код тут\n    pass`;
+            codeInput.focus();
+        }
+
+        const submitBtn = document.getElementById('submitBtn');
+        if (currentTaskIndex === currentTasksList.length - 1) {
+            submitBtn.innerText = "Завершити рівень";
+            submitBtn.style.backgroundColor = "#ff9800";
+        } else {
+            submitBtn.innerText = "Перевірити та Наступне";
+            submitBtn.style.backgroundColor = "var(--primary-color)";
+        }
+    }
+
+    async function validateCode(task, userCode) {
+        try {
+            await pyodide.runPythonAsync(userCode);
+
+            let hasSolution = await pyodide.runPythonAsync(`'solution' in locals() or 'solution' in globals()`);
+            if (!hasSolution) {
+                alert("Помилка! Система не може знайти функцію 'def solution(...)'. Переконайтесь, що ви її не перейменували.");
+                return false;
+            }
+
+            for (let i = 0; i < task.tests.length; i++) {
+                const test = task.tests[i];
+
+                let argsStr = JSON.stringify(test.args).slice(1, -1);
+                argsStr = argsStr.replace(/\btrue\b/g, 'True').replace(/\bfalse\b/g, 'False').replace(/\bnull\b/g, 'None');
+
+                let pyScript = `
+import json
+try:
+    _res = solution(${argsStr})
+    _res_str = json.dumps(_res)
+except Exception as e:
+    _res_str = "ERR|" + str(e)
+_res_str
+`;
+                let resultJSON = await pyodide.runPythonAsync(pyScript);
+
+                if (resultJSON.startsWith("ERR|")) {
+                    alert(`⚠️ Помилка виконання у тесті №${i + 1}:\n\n${resultJSON.substring(4)}`);
+                    return false;
+                }
+
+                const expectedStr = JSON.stringify(test.expected);
+
+                const parsedResultStr = JSON.stringify(JSON.parse(resultJSON));
+                const parsedExpectedStr = JSON.stringify(JSON.parse(expectedStr));
+
+                if (parsedResultStr !== parsedExpectedStr) {
+                    alert(`❌ Помилка в тесті №${i + 1}!\n\nВхідні дані: (${argsStr})\nОчікувалось: ${expectedStr}\nВаш результат: ${resultJSON}`);
+                    return false;
+                }
+            }
+            return true;
+
+        } catch (error) {
+            alert(`⚠️ Синтаксична помилка або помилка виконання Python:\n\n${error.message}`);
+            return false;
+        }
+    }
+
+    async function submitTask() {
+        const task = currentTasksList[currentTaskIndex];
+
+        if (task.type === 'quiz') {
+            const selectedOption = document.querySelector('input[name="quizAns"]:checked');
+            if (!selectedOption) {
+                alert('Оберіть варіант відповіді!');
+                return;
+            }
+            if (parseInt(selectedOption.value) !== task.answer) {
+                alert('Неправильна відповідь! Спробуйте ще раз.');
+                return;
+            }
+        } else if (task.type === 'code') {
+            const submitBtn = document.getElementById('submitBtn');
+            const codeInput = document.getElementById('codeInput').value;
+
+            submitBtn.disabled = true;
+            submitBtn.innerText = "Перевірка...";
+
+            const isCodeCorrect = await validateCode(task, codeInput);
+
+            submitBtn.disabled = false;
+            if (currentTaskIndex === currentTasksList.length - 1) {
+                submitBtn.innerText = "Завершити рівень";
+            } else {
+                submitBtn.innerText = "Перевірити та Наступне";
+            }
+
+            if (!isCodeCorrect) return;
+        }
+
+        currentTaskIndex++;
+
+        if (currentTaskIndex < currentTasksList.length) {
+            loadCurrentTask();
+        } else {
+            finishLevel();
+        }
+    }
+
+    function finishLevel() {
+        clearInterval(timerInterval);
+        saveResult(playerName, currentLevel, secondsElapsed);
+        alert(`Вітаємо, ${playerName}! Ви пройшли рівень без помилок за ${secondsElapsed} секунд.`);
+
+        document.getElementById('workspace').style.display = 'none';
+        document.getElementById('leaderboardSection').style.display = 'block';
+    }
+
+    function backToMenu() {
+        document.getElementById('leaderboardSection').style.display = 'none';
+        document.getElementById('levelButtons').style.display = 'flex';
+    }
+
+    function saveResult(name, level, time) {
+        let results = JSON.parse(localStorage.getItem('algoScorePy')) || [];
+        const levelNames = { 'easy': 'Легкий', 'normal': 'Нормальний', 'hard': 'Складний' };
+
+        results.push({ name: name, level: levelNames[level], time: time });
+        results.sort((a, b) => a.time - b.time);
+        results = results.slice(0, 10);
+
+        localStorage.setItem('algoScorePy', JSON.stringify(results));
+        renderLeaderboard();
+    }
+
+    function renderLeaderboard() {
+        const results = JSON.parse(localStorage.getItem('algoScorePy')) || [];
+        const tbody = document.getElementById('leaderboardBody');
+        tbody.innerHTML = '';
+
+        if (results.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;">Ще немає результатів.</td></tr>';
+            return;
+        }
+
+        results.forEach(res => {
+            let minutes = Math.floor(res.time / 60);
+            let seconds = res.time % 60;
+            let timeStr = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+            tbody.innerHTML += `<tr>
+                <td><strong>${res.name}</strong></td>
+                <td>${res.level}</td>
+                <td>${timeStr}</td>
+            </tr>`;
+        });
+    }
+</script>
+
+</body>
+</html>

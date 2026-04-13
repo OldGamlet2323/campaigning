@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Algorithm system</title>
+    <style>
+        :root {
+            --primary-color: #e34f26;
+            --primary-hover: #c13b1b;
+            --accent-color: #264de4;
+            --bg-color: #1e1e24;
+            --container-bg: #2b2b36;
+            --text-color: #ffffff;
+            --secondary-text: #b3b3b3;
+            --danger-color: #f44336;
+            --success-color: #4CAF50;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+
+            background-image:
+                    linear-gradient(rgba(30, 30, 36, 0.4), rgba(30, 30, 36, 0.4)),
+                    url('logo.png'); /* Ваша картинка логотипу ВІТІ */
+            background-position: center, center;
+            background-repeat: no-repeat, no-repeat;
+            background-size: cover, 50%;
+            background-attachment: fixed;
+
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .container {
+            background-color: rgba(43, 43, 54, 0.95);
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            max-width: 800px;
+            width: 100%;
+            position: relative;
+        }
+
+        h1, h2 { text-align: center; color: var(--text-color); margin-bottom: 30px; }
+        h1 span.html { color: var(--primary-color); }
+        h1 span.css { color: var(--accent-color); }
+
+        .level-selection {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+        button:disabled {
+            background-color: #555;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: var(--container-bg);
+            padding: 40px;
+            border-radius: 12px;
+            text-align: center;
+            width: 350px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+        }
+
+        .modal-content input {
+            width: 90%;
+            padding: 15px;
+            margin: 25px 0;
+            border-radius: 6px;
+            border: 2px solid #555;
+            background: var(--bg-color);
+            color: white;
+            font-size: 16px;
+            text-align: center;
+        }
+        .modal-content input:focus { outline: none; border-color: var(--primary-color); }
+        .modal-buttons { display: flex; justify-content: center; gap: 15px; }
+        .btn-cancel { background-color: var(--danger-color); }
+        .btn-cancel:hover { background-color: #d32f2f; }
+
+        .workspace { display: none; flex-direction: column; gap: 20px; }
+
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .timer { font-size: 28px; font-weight: bold; color: var(--accent-color); min-width: 80px; text-align: right; }
+
+        .progress-bar {
+            display: flex;
+            gap: 8px;
+            flex-grow: 1;
+            margin-right: 30px;
+            align-items: center;
+        }
+
+        .progress-segment {
+            height: 10px;
+            flex-grow: 1;
+            background-color: #444;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+        }
+
+        .progress-segment.active {
+            background-color: var(--success-color);
+            box-shadow: 0 0 8px var(--success-color);
+        }
+
+        .task-description {
+            background-color: #1e1e24;
+            padding: 20px;
+            border-left: 5px solid var(--accent-color);
+            border-radius: 6px;
+        }
+
+        .task-description h3 { margin-top: 0; text-align: left; }
+        .task-description p { margin-bottom: 0; font-size: 16px; line-height: 1.5; }
+
+        .task-type-badge {
+            background-color: #333;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            color: white;
+            vertical-align: middle;
+            margin-left: 10px;
+            font-weight: normal;
+        }
+
+        textarea {
+            width: 100%;
+            height: 200px;
+            background-color: #1e1e24;
+            color: #00ffcc;
+            font-family: 'Courier New', Courier, monospace;
+            padding: 20px;
+            border: 2px solid #444;
+            border-radius: 6px;
+            resize: vertical;
+            box-sizing: border-box;
+            font-size: 16px;
+            line-height: 1.4;
+        }
+        textarea:focus { outline: none; border-color: var(--primary-color); }
+
+        .quiz-area { display: none; flex-direction: column; gap: 12px; }
+        .quiz-option {
+            background-color: #1e1e24;
+            border: 2px solid #444;
+            padding: 15px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            font-size: 16px;
+        }
+        .quiz-option:hover { border-color: var(--primary-color); background-color: #25252d; }
+        .quiz-option input[type="radio"] { margin-right: 15px; transform: scale(1.3); cursor: pointer; }
+
+        #submitBtn {
+            align-self: center;
+            min-width: 250px;
+            padding: 15px 30px;
+            font-size: 18px;
+            margin-top: 10px;
+        }
+
+        .leaderboard-section { display: none; margin-top: 20px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; background-color: #1e1e24; border-radius: 8px; overflow: hidden; }
+        th, td { text-align: left; padding: 15px; border-bottom: 1px solid #444; }
+        th { background-color: var(--primary-color); color: white; font-size: 16px; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover { background-color: #25252d; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Час, коли світом керують алгоритми керуй алгоритмами</h1>
+
+    <div class="level-selection" id="levelButtons">
+        <button onclick="openModal('easy')">Легкий</button>
+        <button onclick="openModal('normal')" style="background-color: #d84315;">Нормальний</button>
+        <button onclick="openModal('hard')" style="background-color: var(--accent-color);">Складний</button>
+    </div>
+
+    <div class="workspace" id="workspace">
+        <div class="task-header">
+            <div class="progress-bar" id="progressBar"></div>
+            <div class="timer" id="timerDisplay">00:00</div>
+        </div>
+
+        <div class="task-description">
+            <h3><span id="taskTitle">Назва завдання</span> <span id="taskTypeBadge" class="task-type-badge">Код</span></h3>
+            <p id="taskText">Опис завдання з'явиться тут.</p>
+        </div>
+
+        <div class="quiz-area" id="quizArea"></div>
+        <textarea id="codeInput" spellcheck="false"></textarea>
+
+        <button id="submitBtn" onclick="submitTask()">Перевірити та Наступне</button>
+    </div>
+
+    <div class="leaderboard-section" id="leaderboardSection">
+        <h2>Таблиця лідерів</h2>
+        <table id="leaderboardTable">
+            <thead><tr><th>Ім'я</th><th>Рівень</th><th>Час</th></tr></thead>
+            <tbody id="leaderboardBody"></tbody>
+        </table>
+        <div style="text-align: center; margin-top: 30px;">
+            <button onclick="backToMenu()">Повернутися до меню</button>
+        </div>
+    </div>
+</div>
+
+<div id="nameModal" class="modal-overlay">
+    <div class="modal-content">
+        <h2>Реєстрація</h2>
+        <p style="color: var(--secondary-text);">Введіть ваш позивний або ім'я</p>
+        <input type="text" id="playerNameInput" placeholder="Ваше ім'я...">
+        <div class="modal-buttons">
+            <button onclick="confirmNameAndStart()">Почати таймер</button>
+            <button class="btn-cancel" onclick="closeModal()">Скасувати</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const tasks = {
+        easy: [
+            { type: 'quiz', title: "1. Основи HTML", desc: "Що означає абревіатура HTML?", options: ["Hyper Text Markup Language", "Home Tool Markup Language", "Hyperlinks and Text Markup Language", "High Tech Modern Language"], answer: 0 },
+            { type: 'code', lang: 'html', title: "2. Заголовок", desc: "Створіть тег h1 з текстом 'Привіт'.",
+                check: (code) => {
+                    if(!/<h1/i.test(code)) return "Не знайдено відкриваючий тег <h1>";
+                    if(!/Привіт/i.test(code)) return "Не знайдено слово 'Привіт'";
+                    if(!/<\/h1>/i.test(code)) return "Не знайдено закриваючий тег </h1>";
+                    return true;
+                }
+            },
+            { type: 'quiz', title: "3. Посилання", desc: "Який тег використовується для створення гіперпосилання?", options: ["<link>", "<a>", "<href>", "<url>"], answer: 1 },
+            { type: 'code', lang: 'html', title: "4. Створення посилання", desc: "Створіть посилання <a>, яке веде на сайт 'https://viti.edu.ua' з текстом 'ВІТІ'.",
+                check: (code) => {
+                    if(!/<a/i.test(code)) return "Не знайдено тег <a>";
+                    if(!/href\s*=\s*["']https:\/\/viti\.edu\.ua["']/i.test(code)) return "Атрибут href вказано неправильно. Перевірте посилання.";
+                    if(!/ВІТІ/i.test(code)) return "Текст посилання 'ВІТІ' відсутній.";
+                    return true;
+                }
+            },
+            { type: 'quiz', title: "5. Основи CSS", desc: "Яка властивість CSS використовується для зміни кольору тексту?", options: ["text-color", "fgcolor", "color", "font-color"], answer: 2 },
+            { type: 'code', lang: 'css', title: "6. Стилізація тексту", desc: "Напишіть CSS правило, щоб зробити колір тексту всіх абзаців <p> синім (blue).",
+                check: (code) => {
+                    if(!/p\s*\{/i.test(code)) return "Не знайдено селектор для тегу 'p' (або відсутні фігурні дужки).";
+                    if(!/color\s*:\s*blue\s*;?/i.test(code)) return "Неправильно вказана властивість або колір (очікується color: blue;).";
+                    return true;
+                }
+            },
+            { type: 'quiz', title: "7. Теги", desc: "Який тег використовується для створення абзацу?", options: ["<p>", "<paragraph>", "<br>", "<text>"], answer: 0 },
+            { type: 'code', lang: 'html', title: "8. Блоки та класи", desc: "Створіть тег <div> і додайте йому клас 'container'.",
+                check: (code) => {
+                    if(!/<div/i.test(code)) return "Не знайдено тег <div>";
+                    if(!/class\s*=\s*["']container["']/i.test(code)) return "Клас 'container' не знайдено або написаний з помилкою.";
+                    return true;
+                }
+            },
+            { type: 'quiz', title: "9. Коментарі", desc: "Як правильно додати коментар у HTML?", options: ["// коментар", "/* коментар */", "", "' коментар"], answer: 2 },
+            { type: 'code', lang: 'html', title: "10. Списки", desc: "Створіть ненумерований список <ul>, який містить хоча б два елементи списку <li>.",
+                check: (code) => {
+                    if(!/<ul/i.test(code)) return "Не знайдено тег <ul>";
+                    let matches = code.match(/<li/gi);
+                    if(!matches || matches.length < 2) return "Потрібно додати мінімум два теги <li>.";
+                    if(!/<\/ul>/i.test(code)) return "Список <ul> не закрито.";
+                    return true;
+                }
+            }
+        ],
+        normal: [
+            { type: 'quiz', title: "1. CSS Фон", desc: "Яка властивість змінює колір фону?", options: ["background-color", "color", "bg-color", "fill"], answer: 0 },
+            { type: 'code', lang: 'html', title: "2. Зображення", desc: "Додайте картинку <img> з джерелом (src) 'logo.png' та альтернативним текстом (alt) 'Лого'.",
+                check: (code) => {
+                    if(!/<img/i.test(code)) return "Не знайдено тег <img>";
+                    if(!/src\s*=\s*["']logo\.png["']/i.test(code)) return "Атрибут src має дорівнювати 'logo.png'.";
+                    if(!/alt\s*=\s*["']Лого["']/i.test(code)) return "Атрибут alt має дорівнювати 'Лого'.";
+                    return true;
+                }
+            },
+            { type: 'quiz', title: "3. Абревіатура CSS", desc: "Що означає CSS?", options: ["Creative Style Sheets", "Computer Style Sheets", "Cascading Style Sheets", "Colorful Style Sheets"], answer: 2 },
+            { type: 'code', lang: 'css', title: "4. Вирівнювання", desc: "Напишіть CSS правило для елемента з ID 'header', щоб вирівняти текст по центру.",
+                check: (code) => {
+                    if(!/#header\s*\{/i.test(code)) return "Потрібно використати селектор по ID (#header).";
+                    if(!/text-align\s*:\s*center\s*;?/i.test(code)) return "Не вистачає властивості text-align: center;";
+                    return true;
+                }
+            },
+            { type: 'quiz', title: "5. Селектори", desc: "Як вибрати всі елементи з класом 'demo' в CSS?", options: ["#demo", ".demo", "demo", "*demo"], answer: 1 },
+            { type: 'code', lang: 'html', title: "6. Форми", desc: "Створіть поле введення <input> з типом 'password'.",
+                check: (code) => {
+                    if(!/<input/i.test(code)) return "Не знайдено тег <input>.";
+                    if(!/type\s*=\s*["']password["']/i.test(code)) return "Атрибут type повинен мати значення 'password'.";
+                    return true;
+                }
+            }
+        ],
+        hard: [
+            { type: 'quiz', title: "1. Властивість display", desc: "Яке значення display має тег <span> за замовчуванням?", options: ["block", "inline", "inline-block", "flex"], answer: 1 },
+            { type: 'code', lang: 'css', title: "2. Flexbox", desc: "Напишіть CSS для класу '.box'. Зробіть його Flex-контейнером і вирівняйте дочірні елементи по центру по горизонталі та вертикалі.",
+                check: (code) => {
+                    if(!/\.box\s*\{/i.test(code)) return "Не знайдено селектор класу .box";
+                    if(!/display\s*:\s*flex\s*;?/i.test(code)) return "Додайте display: flex;";
+                    if(!/justify-content\s*:\s*center\s*;?/i.test(code)) return "Додайте justify-content: center;";
+                    if(!/align-items\s*:\s*center\s*;?/i.test(code)) return "Додайте align-items: center;";
+                    return true;
+                }
+            },
+            { type: 'quiz', title: "3. Семантика HTML5", desc: "Який тег використовується для створення навігаційного меню?", options: ["<nav>", "<menu>", "<header>", "<ul>"], answer: 0 },
+            { type: 'code', lang: 'html', title: "4. Інлайн стилі", desc: "Створіть кнопку <button> та за допомогою атрибута style зробіть її фон червоним (red). Текст кнопки може бути будь-яким.",
+                check: (code) => {
+                    if(!/<button/i.test(code)) return "Не знайдено тег <button>.";
+                    if(!/style\s*=\s*["'][^"']*background(-color)?\s*:\s*red\s*;?[^"']*["']/i.test(code)) return "Атрибут style повинен містити background: red (або background-color: red).";
+                    return true;
+                }
+            }
+        ]
+    };
+
+    let timerInterval;
+    let secondsElapsed = 0;
+    let currentLevel = '';
+    let currentTasksList = [];
+    let currentTaskIndex = 0;
+    let playerName = '';
+    let selectedLevelPending = '';
+
+    window.onload = function() {
+        renderLeaderboard();
+    };
+
+    function openModal(level) {
+        selectedLevelPending = level;
+        document.getElementById('nameModal').style.display = 'flex';
+        document.getElementById('playerNameInput').value = '';
+        document.getElementById('playerNameInput').focus();
+    }
+
+    function closeModal() {
+        document.getElementById('nameModal').style.display = 'none';
+        selectedLevelPending = '';
+    }
+
+    function confirmNameAndStart() {
+        const inputName = document.getElementById('playerNameInput').value.trim();
+        if (inputName === '') {
+            alert("Будь ласка, введіть своє ім'я!");
+            return;
+        }
+        playerName = inputName;
+        startChallenge(selectedLevelPending);
+        closeModal();
+    }
+
+    document.getElementById('playerNameInput').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') confirmNameAndStart();
+    });
+
+    function startTimer() {
+        secondsElapsed = 0;
+        document.getElementById('timerDisplay').innerText = "00:00";
+        clearInterval(timerInterval);
+
+        timerInterval = setInterval(() => {
+            secondsElapsed++;
+            let minutes = Math.floor(secondsElapsed / 60);
+            let seconds = secondsElapsed % 60;
+            document.getElementById('timerDisplay').innerText =
+                `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }, 1000);
+    }
+
+    function startChallenge(level) {
+        currentLevel = level;
+        currentTasksList = tasks[level];
+        currentTaskIndex = 0;
+
+        document.getElementById('levelButtons').style.display = 'none';
+        document.getElementById('leaderboardSection').style.display = 'none';
+        document.getElementById('workspace').style.display = 'flex';
+
+        startTimer();
+        loadCurrentTask();
+    }
+
+    function updateProgressBar() {
+        const progressBar = document.getElementById('progressBar');
+        progressBar.innerHTML = '';
+
+        for (let i = 0; i < currentTasksList.length; i++) {
+            const segment = document.createElement('div');
+            segment.className = 'progress-segment';
+            if (i <= currentTaskIndex) segment.classList.add('active');
+            progressBar.appendChild(segment);
+        }
+    }
+
+    function loadCurrentTask() {
+        const task = currentTasksList[currentTaskIndex];
+
+        document.getElementById('taskTitle').innerText = task.title;
+        document.getElementById('taskText').innerText = task.desc;
+        updateProgressBar();
+
+        const badge = document.getElementById('taskTypeBadge');
+        const codeInput = document.getElementById('codeInput');
+        const quizArea = document.getElementById('quizArea');
+
+        if (task.type === 'quiz') {
+            badge.innerText = "Теорія";
+            badge.style.backgroundColor = "#ff9800";
+            codeInput.style.display = 'none';
+            quizArea.style.display = 'flex';
+
+            quizArea.innerHTML = ''; // Очищаємо попередні варіанти
+
+            // СУПЕР БЕЗПЕЧНИЙ МЕТОД: Браузер НІКОЛИ не перетворить це на тег
+            task.options.forEach((opt, index) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+
+                const input = document.createElement('input');
+                input.type = 'radio';
+                input.name = 'quizAns';
+                input.value = index;
+
+                // Створюємо текстовий вузол. Він розцінюється як чистий текст!
+                const textNode = document.createTextNode(opt);
+
+                label.appendChild(input);
+                label.appendChild(textNode);
+                quizArea.appendChild(label);
+            });
+
+        } else if (task.type === 'code') {
+            badge.innerText = task.lang === 'css' ? "Практика CSS" : "Практика HTML";
+            badge.style.backgroundColor = task.lang === 'css' ? "var(--accent-color)" : "var(--primary-color)";
+            quizArea.style.display = 'none';
+            codeInput.style.display = 'block';
+
+            codeInput.value = task.lang === 'css' ? `/* Напишіть ваш CSS код нижче */\n\n` : `\n\n`;
+            codeInput.focus();
+        }
+
+        const submitBtn = document.getElementById('submitBtn');
+        if (currentTaskIndex === currentTasksList.length - 1) {
+            submitBtn.innerText = "Завершити рівень";
+            submitBtn.style.backgroundColor = "#ff9800";
+        } else {
+            submitBtn.innerText = "Перевірити та Наступне";
+            submitBtn.style.backgroundColor = "var(--success-color)";
+        }
+    }
+
+    function validateCode(task, userCode) {
+        if (typeof task.check === 'function') {
+            let result = task.check(userCode);
+            if (result === true) {
+                return true;
+            } else {
+                alert(`❌ Помилка: ${result}\n\nПорада: Перевірте синтаксис та відсутність зайвих пробілів у тегах.`);
+                return false;
+            }
+        }
+        return true;
+    }
+
+    function submitTask() {
+        const task = currentTasksList[currentTaskIndex];
+
+        if (task.type === 'quiz') {
+            const selectedOption = document.querySelector('input[name="quizAns"]:checked');
+            if (!selectedOption) {
+                alert('Оберіть варіант відповіді!');
+                return;
+            }
+            if (parseInt(selectedOption.value) !== task.answer) {
+                alert('Неправильна відповідь! Спробуйте ще раз.');
+                return;
+            }
+        } else if (task.type === 'code') {
+            const codeInput = document.getElementById('codeInput').value;
+            const isCodeCorrect = validateCode(task, codeInput);
+            if (!isCodeCorrect) return;
+        }
+
+        currentTaskIndex++;
+
+        if (currentTaskIndex < currentTasksList.length) {
+            loadCurrentTask();
+        } else {
+            finishLevel();
+        }
+    }
+
+    function finishLevel() {
+        clearInterval(timerInterval);
+        saveResult(playerName, currentLevel, secondsElapsed);
+        alert(`Вітаємо, ${playerName}! Ви пройшли рівень без помилок за ${secondsElapsed} секунд.`);
+
+        document.getElementById('workspace').style.display = 'none';
+        document.getElementById('leaderboardSection').style.display = 'block';
+    }
+
+    function backToMenu() {
+        document.getElementById('leaderboardSection').style.display = 'none';
+        document.getElementById('levelButtons').style.display = 'flex';
+    }
+
+    function saveResult(name, level, time) {
+        let results = JSON.parse(localStorage.getItem('algoScoreHtmlCss')) || [];
+        const levelNames = { 'easy': 'Легкий', 'normal': 'Нормальний', 'hard': 'Складний' };
+
+        results.push({ name: name, level: levelNames[level], time: time });
+        results.sort((a, b) => a.time - b.time);
+        results = results.slice(0, 10);
+
+        localStorage.setItem('algoScoreHtmlCss', JSON.stringify(results));
+        renderLeaderboard();
+    }
+
+    function renderLeaderboard() {
+        const results = JSON.parse(localStorage.getItem('algoScoreHtmlCss')) || [];
+        const tbody = document.getElementById('leaderboardBody');
+        tbody.innerHTML = '';
+
+        if (results.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;">Ще немає результатів.</td></tr>';
+            return;
+        }
+
+        results.forEach(res => {
+            let minutes = Math.floor(res.time / 60);
+            let seconds = res.time % 60;
+            let timeStr = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+            tbody.innerHTML += `<tr>
+                <td><strong>${res.name}</strong></td>
+                <td>${res.level}</td>
+                <td>${timeStr}</td>
+            </tr>`;
+        });
+    }
+</script>
+
+</body>
+</html>
